@@ -8,6 +8,8 @@ from device import BaseDevice
 from vision import find_template
 
 TASKS_DIR = Path(__file__).parent / "tasks"
+TEMPLATES_DIR = Path(__file__).parent / "templates"
+TEMPLATE_ACTIONS = {"find_and_tap", "if_found", "loop_until_found", "verify"}
 
 
 @dataclass
@@ -115,9 +117,44 @@ def run_task(task: Task, dev: BaseDevice, log: LogCallback | None = None, stop_f
         if log:
             log(level, msg)
 
+    errors = validate_task(task)
+    if errors:
+        for error in errors:
+            emit("error", error)
+        emit("error", f"Task not started: {task.name}")
+        return
+
+    dev.ensure_active()
     emit("info", f"Starting: {task.name}")
     _run_steps(task.steps, dev, emit, stop_flag)
     emit("success", f"Task completed: {task.name}")
+
+
+def validate_task(task: Task, templates_dir: Path = TEMPLATES_DIR) -> list[str]:
+    """Return configuration errors before a task is allowed to send input."""
+    errors: list[str] = []
+
+    def check_steps(steps: list[Step], location: str):
+        for index, step in enumerate(steps, start=1):
+            label = f"{location} step {index} ({step.action})"
+            if step.action in TEMPLATE_ACTIONS:
+                if not step.template:
+                    errors.append(f"{label} needs a template image")
+                elif not (templates_dir / step.template).is_file():
+                    errors.append(f"{label} template is missing: {step.template}")
+            if step.action == "loop_templates":
+                if not step.templates:
+                    errors.append(f"{label} needs at least one template image")
+                for template in step.templates:
+                    if not (templates_dir / template).is_file():
+                        errors.append(f"{label} template is missing: {template}")
+            if step.action == "run_task" and not step.task_file:
+                errors.append(f"{label} needs a task file")
+            check_steps(step.then_steps, f"{label} THEN")
+            check_steps(step.else_steps, f"{label} ELSE")
+
+    check_steps(task.steps, task.name)
+    return errors
 
 
 def _run_steps(steps: list[Step], dev: BaseDevice, emit: LogCallback, stop_flag: Callable[[], bool] | None = None):

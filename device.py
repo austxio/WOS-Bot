@@ -46,6 +46,15 @@ class BaseDevice(ABC):
         _, buf = cv2.imencode(".png", img)
         return buf.tobytes()
 
+    def ensure_active(self):
+        """Raise when it would be unsafe to send input to this device.
+
+        ADB devices have no desktop focus concept. Window-backed devices
+        override this so a manually started task never clicks a background
+        window.
+        """
+        return None
+
     @abstractmethod
     def tap(self, x: int, y: int):
         ...
@@ -128,8 +137,16 @@ class WindowDevice(BaseDevice):
         arr = np.frombuffer(buf, dtype=np.uint8).reshape(h, w, 4)
         return arr[:, :, :3].copy()
 
+    def ensure_active(self):
+        hwnd = self._find_window()
+        if user32.GetForegroundWindow() != hwnd:
+            raise RuntimeError(
+                "Whiteout Survival is not the active window. Focus it, then run the task again."
+            )
+
     def tap(self, x: int, y: int):
         hwnd = self._find_window()
+        self.ensure_active()
         cx, cy, _, _ = self._get_client_rect(hwnd)
         screen_x = cx + x
         screen_y = cy + y
@@ -142,6 +159,7 @@ class WindowDevice(BaseDevice):
 
     def swipe(self, x1: int, y1: int, x2: int, y2: int, duration_ms: int = 300):
         hwnd = self._find_window()
+        self.ensure_active()
         cx, cy, _, _ = self._get_client_rect(hwnd)
 
         import pyautogui
@@ -157,9 +175,7 @@ class WindowDevice(BaseDevice):
         pyautogui.mouseUp()
 
     def press_back(self):
-        hwnd = self._find_window()
-        user32.SetForegroundWindow(hwnd)
-        time.sleep(0.1)
+        self.ensure_active()
         import pyautogui
         pyautogui.press("escape")
 
