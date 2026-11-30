@@ -22,6 +22,40 @@
 {% endblock %}
 
 {% block content %}
+<section class="preflight">
+  <h3>
+    {% if session.active %}
+    <span class="session-on">Session on</span>
+    {% else %}
+    <span class="session-off">Session off</span>
+    {% endif %}
+  </h3>
+  <p>
+    Capture and input stay off until you confirm the game is ready and start a session.
+    Nothing here focuses or opens Whiteout Survival. Input mode is <code>{{ input_mode }}</code>
+    (DPI {{ dpi_awareness }}).
+  </p>
+  {% if session_error %}
+  <p class="session-off">{{ session_error }}</p>
+  {% endif %}
+  {% if session.active %}
+  <p>Started {{ session.started_at }}{% if session.note %} — {{ session.note }}{% endif %}</p>
+  <form method="post" action="/session/stop">
+    <button type="submit" class="btn btn-delete">End session</button>
+  </form>
+  {% else %}
+  <form method="post" action="/session/start">
+    <label class="check-row"><input type="checkbox" name="game_ready" value="1" required> Whiteout Survival is open and ready.</label>
+    <label class="check-row"><input type="checkbox" name="account_ready" value="1" required> The intended account, skin, and screen layout are active.</label>
+    <label class="check-row"><input type="checkbox" name="user_started" value="1" required> Other work is finished and I am starting this session.</label>
+    <div class="field" style="margin-top:0.6rem">
+      <input type="text" name="note" placeholder="Optional note">
+    </div>
+    <button type="submit" class="btn btn-primary">Start session</button>
+  </form>
+  {% endif %}
+</section>
+
 <div class="content-header">
   <h2>Tasks</h2>
   <a href="/tasks/new" class="btn btn-primary">+ New Task</a>
