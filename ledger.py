@@ -12,7 +12,7 @@ import json
 import threading
 import uuid
 from dataclasses import asdict, dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone, tzinfo
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -41,14 +41,31 @@ class LedgerEntry:
         return asdict(self)
 
 
-def resolve_tz(name: str) -> ZoneInfo:
+def resolve_tz(name: str) -> tzinfo:
+    """Return a tzinfo for `name`.
+
+    Windows ships no system zone database, so ZoneInfo("UTC") raises
+    ZoneInfoNotFoundError until the tzdata package is installed. UTC always
+    falls back to datetime.timezone.utc, which does not need that database.
+    """
+
+    cleaned = (name or "UTC").strip() or "UTC"
+    if cleaned.upper() == "UTC":
+        return _utc()
     try:
-        return ZoneInfo(name)
+        return ZoneInfo(cleaned)
     except ZoneInfoNotFoundError:
+        return _utc()
+
+
+def _utc() -> tzinfo:
+    try:
         return ZoneInfo("UTC")
+    except ZoneInfoNotFoundError:
+        return timezone.utc
 
 
-def reset_day_key(now: datetime, tz: ZoneInfo, reset_hour: int) -> str:
+def reset_day_key(now: datetime, tz: tzinfo, reset_hour: int) -> str:
     """Calendar date of the reset day that contains `now`.
 
     Hours before `reset_hour` still belong to the previous reset day.
@@ -60,7 +77,7 @@ def reset_day_key(now: datetime, tz: ZoneInfo, reset_hour: int) -> str:
     return local.date().isoformat()
 
 
-def next_reset_at(now: datetime, tz: ZoneInfo, reset_hour: int) -> datetime:
+def next_reset_at(now: datetime, tz: tzinfo, reset_hour: int) -> datetime:
     local = now.astimezone(tz)
     candidate = local.replace(hour=reset_hour, minute=0, second=0, microsecond=0)
     if local >= candidate:
@@ -72,7 +89,7 @@ class Ledger:
     def __init__(self, path: Path, tz_name: str = "UTC", reset_hour: int = 0):
         self.path = Path(path)
         self.tz = resolve_tz(tz_name)
-        self.tz_name = getattr(self.tz, "key", tz_name)
+        self.tz_name = getattr(self.tz, "key", None) or "UTC"
         self.reset_hour = min(23, max(0, int(reset_hour)))
         self._lock = threading.Lock()
 

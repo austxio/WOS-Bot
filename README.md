@@ -17,7 +17,7 @@ py -3.13 -m pip install -r requirements.txt
 py -3.13 app.py
 ```
 
-Open **http://127.0.0.1:8000**.
+Open **http://127.0.0.1:8000**. `python app.py` binds `127.0.0.1` only. Set `WOS_HOST=0.0.0.0` to listen on every interface, and `WOS_PORT` to change the port.
 
 `screenshots/`, `templates/`, `tasks/`, `static/`, and `data/` are created on startup. A fresh clone no longer crashes because those folders were missing when static files were mounted.
 
@@ -214,8 +214,10 @@ Not covered here, and needs the Windows PC with the game open:
 | `WOS_INPUT_MODE` | `sendinput` | `message`, `sendinput`, or `pyautogui` |
 | `WOS_CLICK_SETTLE_MS` | `40` | Pause after a SendInput click before the cursor returns |
 | `WOS_WINDOW_TITLE` | `Whiteout Survival` | Substring of the game window title |
-| `WOS_RESET_TZ` | `UTC` | Time zone of the ledger reset day |
+| `WOS_RESET_TZ` | `UTC` | Time zone of the ledger reset day. `UTC` still works if Windows has no zone database. |
 | `WOS_RESET_HOUR` | `0` | Hour the reset day rolls, in that zone |
+| `WOS_HOST` | `127.0.0.1` | Address used by `python app.py` |
+| `WOS_PORT` | `8000` | Port used by `python app.py` |
 
 ## License
 

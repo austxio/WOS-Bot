@@ -380,6 +380,18 @@ async def ws_logs(ws: WebSocket):
             ws_clients.remove(ws)
 
 
+def listen_bind() -> tuple[str, int]:
+    """Address for `python app.py`. Localhost unless WOS_HOST / WOS_PORT say otherwise."""
+
+    import os
+
+    host = os.environ.get("WOS_HOST", "127.0.0.1").strip() or "127.0.0.1"
+    raw_port = os.environ.get("WOS_PORT", "8000").strip() or "8000"
+    return host, int(raw_port)
+
+
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("app:app", host="0.0.0.0", port=8000)
+
+    host, port = listen_bind()
+    uvicorn.run("app:app", host=host, port=port)

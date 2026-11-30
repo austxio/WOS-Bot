@@ -5,7 +5,16 @@ from pathlib import Path
 import pytest
 from fastapi.staticfiles import StaticFiles
 
-from app import RUNTIME_DIRS, ensure_runtime_dirs
+from app import RUNTIME_DIRS, ensure_runtime_dirs, listen_bind
+
+
+def test_listen_bind_defaults_to_localhost(monkeypatch):
+    monkeypatch.delenv("WOS_HOST", raising=False)
+    monkeypatch.delenv("WOS_PORT", raising=False)
+    assert listen_bind() == ("127.0.0.1", 8000)
+    monkeypatch.setenv("WOS_HOST", "0.0.0.0")
+    monkeypatch.setenv("WOS_PORT", "9000")
+    assert listen_bind() == ("0.0.0.0", 9000)
 
 
 def test_staticfiles_requires_the_directory_first(tmp_path):

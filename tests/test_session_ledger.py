@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfoNotFoundError
 
 import pytest
 
@@ -21,6 +22,19 @@ def test_session_stays_closed_until_every_confirmation():
     gate.stop()
     with pytest.raises(SessionClosed):
         gate.require("capture")
+
+
+def test_utc_does_not_crash_when_the_zone_database_is_missing(monkeypatch, tmp_path):
+    def missing(key):
+        raise ZoneInfoNotFoundError(str(key))
+
+    monkeypatch.setattr("ledger.ZoneInfo", missing)
+    assert resolve_tz("UTC") is timezone.utc
+    assert resolve_tz("utc") is timezone.utc
+    assert resolve_tz("Asia/Bangkok") is timezone.utc
+    book = Ledger(tmp_path / "ledger.jsonl", tz_name="UTC", reset_hour=0)
+    assert book.clock()["reset_tz"] == "UTC"
+    assert book.reset_day(datetime(2026, 11, 30, 1, 0, tzinfo=timezone.utc)) == "2026-11-30"
 
 
 def test_reset_day_boundary():
