@@ -27,6 +27,14 @@
   <nav class="sidebar">
     <a href="/" class="nav-item {% block nav_tasks %}{% endblock %}">&#9881; Tasks</a>
     <a href="/template-manager" class="nav-item {% block nav_templates %}{% endblock %}">&#128247; Templates</a>
+    <a href="/ledger" class="nav-item {% block nav_ledger %}{% endblock %}">&#128203; Ledger</a>
+    <div class="nav-session">
+      {% if session.active %}
+      <span class="session-on">Session on</span>
+      {% else %}
+      <span class="session-off">Session off</span>
+      {% endif %}
+    </div>
   </nav>
   <main class="content">
     {% block content %}{% endblock %}

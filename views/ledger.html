@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title_suffix %} — Ledger{% endblock %}
+{% block nav_ledger %}active{% endblock %}
+
+{% block content %}
+<div class="content-header">
+  <h2>Action ledger</h2>
+</div>
+<section class="preflight">
+  <p>
+    Reset day <strong>{{ clock.reset_day }}</strong> ({{ clock.reset_tz }}, hour {{ clock.reset_hour }}).
+    Next reset {{ clock.next_reset_at }}.
+    A verified claim is not repeated on this reset day. An unresolved attempt is not clicked again
+    unless the screen still shows it.
+  </p>
+</section>
+
+{% if entries %}
+<table class="ledger-table">
+  <thead>
+    <tr>
+      <th>When</th>
+      <th>Surface</th>
+      <th>Workflow</th>
+      <th>Target</th>
+      <th>Action</th>
+      <th>State</th>
+      <th>Detail</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for entry in entries %}
+    <tr>
+      <td>{{ entry.at }}</td>
+      <td>{{ entry.surface }}</td>
+      <td>{{ entry.workflow }}</td>
+      <td>{{ entry.target }}</td>
+      <td>{{ entry.action }}</td>
+      <td class="state-{{ entry.state }}">{{ entry.state }}{% if entry.verified %} (verified){% endif %}</td>
+      <td>{{ entry.detail }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="empty-state">
+  <p>No actions recorded for this reset day.</p>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,6 +1,8 @@
 __pycache__
+.pytest_cache
 
 screenshots/**/*
+data/
 
 .claude
 .superpowers

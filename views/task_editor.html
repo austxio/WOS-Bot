@@ -186,6 +186,7 @@ function addStep(list, data) {
   const action = data.action || 'find_and_tap';
   const row = document.createElement('div');
   row.className = 'step-row';
+  row.dataset.extra = JSON.stringify(extraFields(data));
   row.innerHTML = `
     <span class="step-grip" title="Drag to reorder">&#9776;</span>
     <span class="step-num">0</span>
@@ -219,7 +220,9 @@ function collectSteps(container) {
   const rows = [...container.children].filter(c => c.classList.contains('step-row'));
   rows.forEach(row => {
     const action = row.querySelector('.step-action').value;
-    const step = { action, description: row.querySelector('.step-description').value };
+    let extra = {};
+    try { extra = JSON.parse(row.dataset.extra || '{}'); } catch (e) { extra = {}; }
+    const step = Object.assign({}, extra, { action, description: row.querySelector('.step-description').value });
 
     if (action === 'find_and_tap' || action === 'verify') {
       step.template = row.querySelector('.step-template')?.value || '';
@@ -314,9 +317,26 @@ function stepToData(step) {
   if (step.templates && step.templates.length) d.templates = step.templates;
   if (step.max_loops) d.max_loops = step.max_loops;
   if (step.loop_delay !== undefined && step.loop_delay !== 1) d.loop_delay = step.loop_delay;
+  if (step.confidence !== undefined && step.confidence !== 0.8) d.confidence = step.confidence;
+  if (step.retries !== undefined && step.retries !== 3) d.retries = step.retries;
+  if (step.retry_delay !== undefined && step.retry_delay !== 1) d.retry_delay = step.retry_delay;
+  if (step.timeout !== undefined && step.timeout !== 10) d.timeout = step.timeout;
+  if (step.ledger_target) d.ledger_target = step.ledger_target;
+  if (step.ledger_surface) d.ledger_surface = step.ledger_surface;
+  if (step.ledger_workflow) d.ledger_workflow = step.ledger_workflow;
   if (step.then_steps && step.then_steps.length) d.then = step.then_steps.map(stepToData);
   if (step.else_steps && step.else_steps.length) d.else = step.else_steps.map(stepToData);
   return d;
+}
+
+const PRESERVE_FIELDS = ['confidence','retries','retry_delay','timeout','duration_ms','filename','ledger_surface','ledger_workflow','ledger_target'];
+
+function extraFields(data) {
+  const extra = {};
+  PRESERVE_FIELDS.forEach(key => {
+    if (data && data[key] !== undefined && data[key] !== null && data[key] !== '') extra[key] = data[key];
+  });
+  return extra;
 }
 
 document.addEventListener('DOMContentLoaded', () => {
